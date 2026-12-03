@@ -1,0 +1,36 @@
+name: Weekly discography update
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"   # jeden Montag 05:17 UTC
+  workflow_dispatch:        # manuell starten: Actions -> Run workflow
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Neue Releases von Discogs holen
+        env:
+          DISCOGS_TOKEN: ${{ secrets.DISCOGS_TOKEN }}
+        run: python scripts/update_releases.py
+
+      - name: Änderungen committen (Netlify deployt automatisch)
+        run: |
+          if git diff --quiet; then
+            echo "Keine Änderungen – nichts zu deployen."
+            exit 0
+          fi
+          git config user.name  "moto-music-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add index.html data/releases.json
+          git commit -m "Weekly discography update $(date -u +%Y-%m-%d)"
+          git push
