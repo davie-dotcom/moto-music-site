@@ -233,6 +233,13 @@ def write_latest(db):
 
 
 def main():
+    if not os.environ.get("DISCOGS_TOKEN") and not os.environ.get("OFFLINE_FIXTURES"):
+        msg = ("### Kein DISCOGS_TOKEN gesetzt\nRepo → Settings → Secrets and variables → Actions → "
+               "`DISCOGS_TOKEN` anlegen (Token: discogs.com/settings/developers). Lauf übersprungen.\n")
+        print(msg)
+        if os.environ.get("GITHUB_STEP_SUMMARY"):
+            open(os.environ["GITHUB_STEP_SUMMARY"], "a").write(msg)
+        return
     db = json.load(open(DATA, encoding="utf-8"))
     added = collect_new(db)
     json.dump(db, open(DATA, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
