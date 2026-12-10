@@ -30,8 +30,8 @@ LABELS = {  # section -> (discogs label id, accepted catalogue prefixes)
 ARTISTS = [77730, 14827810]  # Dan Piu, Dawn Of The Underworld (add more alias IDs here)
 OWN_LABELS = {"moto music", "no acting vibes", "deepartsounds"}
 HEADER_PATTERNS = {  # section -> regex for "N releases" counters on the page
-    "moto": r"(Est\. 1993 &middot; Zurich &middot; )(\d+)( [Rr]eleases)",
-    "nav": r"(Est\. 1992 &middot; Zurich &middot; )(\d+)( [Rr]eleases)",
+    "moto": r"(Founded 1993, )(\d+)( releases)",
+    "nav": r"(Founded 1992, )(\d+)( releases)",
 }
 UA = "MotoMusicSiteUpdater/1.0 +https://bucolic-cassata-b706bd.netlify.app"
 
@@ -138,7 +138,7 @@ def collect_new(db):
             tk = title_key(r["title"])
             if tk in have_title:
                 continue
-            cat = esc(label) + (f" &middot; {esc(r['catno'])}" if r.get("catno") else "")
+            cat = esc(label) + (f", {esc(r['catno'])}" if r.get("catno") else "")
             entry = dict(sec="dp", cat=cat, title=esc(r["title"]),
                          artist=esc(re.sub(r"\s*\(\d+\)", "", r.get("artist") or "Dan Piu")), alias="",
                          year=str(r.get("year") or ""), fmt=fmt_of(r), img=r.get("thumb", ""),
@@ -158,23 +158,17 @@ def sort_key(r):
     return (int(m.group(1)) if m else 9999, r["cat"])
 
 
-ROW = ('<div style="display:flex;align-items:stretch;border-bottom:1px solid rgba(255,255,255,.04);min-height:120px;'
-       'background:var(--bg2);transition:background .15s;" onmouseover="this.style.background=\'var(--bg3)\'" '
-       'onmouseout="this.style.background=\'var(--bg2)\';"><div style="width:120px;min-width:120px;overflow:hidden;'
-       'flex-shrink:0;background:var(--bg3);"><img src="{img}" alt="{title} cover" loading="lazy" '
-       'onerror="this.style.display=\'none\'" style="width:120px;height:120px;object-fit:cover;display:block;"></div>'
-       '<div style="display:flex;flex-direction:column;justify-content:center;gap:3px;flex:1;padding:10px 14px;'
-       'border-left:1px solid var(--b);"><div style="font-size:9px;letter-spacing:2px;color:var(--a2);'
-       'text-transform:uppercase;">{cat}</div><div style="font-family:var(--sf);font-size:17px;font-weight:300;'
-       'color:var(--cr);line-height:1.2;">{title}</div><div style="font-size:9px;color:var(--mid);">{artist}{alias}</div>'
-       '<div style="font-size:11px;color:var(--dim);">{year}</div><div style="font-size:9px;color:var(--dim);'
-       'margin-top:2px;">{note}</div></div></div>\n')
+ROW = ('<div class="rel rel-{sec}"><div class="rel-cov"><img src="{img}" alt="{title} cover" loading="lazy" '
+       'onerror="this.style.display=\'none\'"></div><div class="rel-cat">{cat}</div><div class="rel-main">'
+       '<div class="rel-title">{title}</div><div class="rel-artist">{artist}{alias}</div>'
+       '<div class="rel-note">{note}</div></div><div class="rel-year">{year}</div></div>\n')
 
 
 def render(r):
-    alias = (f'<span style="font-size:8px;color:var(--a2);"> = {r["alias"]}</span>' if r["alias"] else "")
-    note = r["fmt"] + (" &middot; " + r["note"] if r["note"] else "")
-    return ROW.format(img=r["img"], title=r["title"], cat=r["cat"], artist=r["artist"],
+    alias = (f'<span class="rel-alias"> ({r["alias"]})</span>' if r["alias"] else "")
+    note = r["fmt"] + (", " + r["note"] if r["note"] else "")
+    cat = r["cat"].replace(" &middot; ", ", ")
+    return ROW.format(sec=r["sec"], img=r["img"], title=r["title"], cat=cat, artist=r["artist"],
                       alias=alias, year=r["year"], note=note)
 
 
